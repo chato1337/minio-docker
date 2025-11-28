@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: minio_server
+    restart: unless-stopped
+    # El comando inicia el servidor y define el puerto de la consola web
+    command: server /data --console-address ":9001"
+    ports:
+      # Mapeo: PuertoHost:PuertoContenedor
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      # MinIO usa estas variables específicas para crear el superusuario
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      # Persistencia de datos
+      - ${MINIO_DATA_DIR:-./data}:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+networks:
+  default:
+    driver: bridge
